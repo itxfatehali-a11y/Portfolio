@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fateh Ale — Video Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAFAF7;
+    --ink:#101014;
+    --pink:#FF2E63;
+    --cyan:#00C2FF;
+    --yellow:#FFD23F;
+    --violet:#6C4EFF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation:none !important; transition:none !important;}
+  }
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--pink);color:var(--paper);}
+  a{color:inherit;text-decoration:none;}
+  .display{font-family:'Anton',sans-serif;text-transform:uppercase;letter-spacing:0.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  img,video{max-width:100%;display:block;}
+
+  /* ---------- buttons (sticker / pop-art) ---------- */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.02em;
+    color:var(--ink);
+    background:var(--yellow);
+    border:2.5px solid var(--ink);
+    padding:14px 26px;
+    border-radius:100px;
+    box-shadow:5px 5px 0 var(--ink);
+    transition:transform .15s ease, box-shadow .15s ease;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .btn:hover{transform:translate(-3px,-3px);box-shadow:8px 8px 0 var(--ink);}
+  .btn:active{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--ink);}
+  .btn:focus-visible{outline:3px solid var(--violet);outline-offset:3px;}
+  .btn.pink{background:var(--pink);color:#fff;}
+  .btn.cyan{background:var(--cyan);}
+  .btn.outline{background:transparent;}
+  .btn-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:32px;}
+
+  /* ---------- marquee ticker ---------- */
+  .marquee{
+    background:var(--ink);
+    color:var(--paper);
+    overflow:hidden;
+    white-space:nowrap;
+    padding:12px 0;
+    position:relative;
+  }
+  .marquee .track{
+    display:inline-block;
+    animation:scroll-left 18s linear infinite;
+  }
+  .marquee span{
+    display:inline-block;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.04em;
+    padding:0 22px;
+    text-transform:uppercase;
+  }
+  .marquee span.accent{color:var(--yellow);}
+  @keyframes scroll-left{
+    from{transform:translateX(0);}
+    to{transform:translateX(-50%);}
+  }
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    position:sticky;top:0;z-index:90;
+    background:var(--paper);
+    border-bottom:2.5px solid var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 6vw;
+  }
+  #topbar .brand{
+    font-family:'Anton',sans-serif;
+    font-size:20px;
+    letter-spacing:0.03em;
+  }
+  #topbar .btn-row{margin:0;}
+  #topbar .btn{padding:9px 18px;font-size:13px;box-shadow:3px 3px 0 var(--ink);}
+  #topbar .btn:hover{box-shadow:5px 5px 0 var(--ink);}
+  @media (max-width:640px){
+    #topbar .btn-row{display:none;}
+  }
+
+  /* ---------- sections & wipe transitions ---------- */
+  section{
+    position:relative;
+    padding:110px 7vw;
+    overflow:hidden;
+  }
+  .wipe{
+    position:absolute;inset:0;
+    background:var(--ink);
+    z-index:30;
+    transform-origin:left;
+    transform:scaleX(1);
+    transition:transform .85s cubic-bezier(.77,0,.18,1);
+  }
+  .in-view .wipe{transform:scaleX(0);}
+
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:12px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    background:var(--yellow);
+    border:2px solid var(--ink);
+    padding:6px 14px;
+    border-radius:100px;
+    margin-bottom:24px;
+  }
+
+  h2{
+    font-family:'Anton',sans-serif;
+    text-transform:uppercase;
+    font-size:clamp(34px,6vw,64px);
+    line-height:0.98;
+    letter-spacing:0.005em;
+  }
+  h2 .hl{color:var(--pink);}
+  h2 .hl2{color:var(--violet);}
+
+  /* ---------- hero ---------- */
+  #hero{padding-top:70px;padding-bottom:70px;background:var(--paper);}
+  .hero-wrap{position:relative;z-index:1;}
+  .hero-name{
+    font-family:'Anton',sans-serif;
+    font-size:clamp(52px,13vw,168px);
+    line-height:0.86;
+    letter-spacing:0.005em;
+  }
+  .hero-name .l2{
+    color:var(--paper);
+    -webkit-text-stroke:2.5px var(--ink);
+    display:block;
+    position:relative;
+  }
+  .hero-name .l1{display:block;color:var(--ink);}
+  .hero-sub{
+    margin-top:28px;
+    max-width:560px;
+    font-size:clamp(16px,2vw,19px);
+    line-height:1.6;
+    color:#3A3A3E;
+  }
+  .hero-sub b{color:var(--ink);background:linear-gradient(to top, var(--yellow) 40%, transparent 40%);}
+  .caption-line{
+    margin-top:20px;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:clamp(18px,2.6vw,26px);
+  }
+  .caption-line .w{
+    display:inline-block;
+    opacity:0;
+    transform:translateY(14px) scale(.9);
+    animation:pop-in .5s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes pop-in{to{opacity:1;transform:translateY(0) scale(1);}}
+  .caption-line .w:nth-child(odd){color:var(--pink);}
+  .caption-line .w:nth-child(even){color:var(--violet);}
+
+  .hero-stats{
+    margin-top:52px;
+    display:flex;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .stat-card{
+    background:#fff;
+    border:2.5px solid var(--ink);
+    border-radius:18px;
+    padding:18px 22px;
+    box-shadow:5px 5px 0 var(--ink);
+    min-width:140px;
+  }
+  .stat-card .num{
+    font-family:'Anton',sans-serif;
+    font-size:30px;
+    color:var(--pink);
+  }
+  .stat-card .lbl{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:#5A5A5F;
+    margin-top:2px;
+  }
+
+  .sticker{
+    position:absolute;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:12px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    background:var(--cyan);
+    border:2px solid var(--ink);
+    border-radius:100px;
+    padding:8px 16px;
+    box-shadow:4px 4px 0 var(--ink);
+    animation:float 5s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:rotate(-6deg) translateY(0);}50%{transform:rotate(-6deg) translateY(-10px);}}
+  .sticker.s2{background:var(--pink);color:#fff;animation-delay:1.2s;}
+  .sticker.s3{background:var(--yellow);animation-delay:2.4s;}
+
+  #hero .sticker.hs1{top:6%;right:6%;}
+  #hero .sticker.hs2{top:46%;right:2%;transform:rotate(8deg);}
+  @media (max-width:900px){ #hero .sticker{display:none;} }
+
+  /* ---------- story (color block) ---------- */
+  #story{background:var(--violet);color:#fff;}
+  #story .eyebrow{background:var(--yellow);}
+  #story h2{color:#fff;}
+  .story-grid{
+    display:grid;
+    grid-template-columns:0.9fr 1.3fr;
+    gap:60px;
+    margin-top:40px;
+    position:relative;z-index:1;
+  }
+  .story-copy p{
+    font-size:16px;
+    line-height:1.75;
+    margin-top:16px;
+    max-width:52ch;
+    color:#EDE9FF;
+  }
+  .story-copy strong{color:#fff;background:rgba(255,255,255,.15);padding:0 4px;}
+  .handle{color:var(--yellow);font-family:'JetBrains Mono',monospace;font-weight:700;}
+
+  .tcard{
+    background:#fff;
+    color:var(--ink);
+    border:2.5px solid var(--ink);
+    border-radius:18px;
+    padding:22px 24px;
+    margin-bottom:20px;
+    box-shadow:6px 6px 0 rgba(0,0,0,0.25);
+    opacity:0;
+    transform:translateX(40px);
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .tcard.shown{opacity:1;transform:translateX(0);}
+  .tcard .tag{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:11px;
+    color:var(--pink);
+    letter-spacing:1px;
+  }
+  .tcard h3{font-family:'Space Grotesk',sans-serif;font-size:21px;margin-top:6px;}
+  .tcard p{font-size:14px;color:#4A4A4F;margin-top:6px;line-height:1.55;}
+  .tcard .count{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--violet);margin-top:8px;display:block;}
+
+  @media (max-width:860px){
+    section{padding:70px 6vw;}
+    #hero{padding-top:50px;padding-bottom:40px;}
+    .story-grid{grid-template-columns:1fr;gap:28px;margin-top:28px;}
+    .tcard{padding:16px 18px;margin-bottom:12px;border-radius:14px;box-shadow:4px 4px 0 rgba(0,0,0,0.25);}
+    .tcard h3{font-size:18px;margin-top:4px;}
+    .tcard p{font-size:13px;margin-top:4px;}
+    .story-copy p{font-size:15px;margin-top:12px;}
+    .btn-row{margin-top:22px;gap:12px;}
+  }
+
+  /* ---------- work ---------- */
+  #work{background:var(--paper);}
+  .work-item{
+    display:grid;
+    grid-template-columns:0.85fr 1.15fr;
+    gap:44px;
+    background:#fff;
+    border:2.5px solid var(--ink);
+    border-radius:22px;
+    padding:32px;
+    margin-top:34px;
+    box-shadow:7px 7px 0 var(--ink);
+    align-items:start;
+  }
+  .clip-slot{
+    aspect-ratio:9/16;
+    max-width:260px;
+    background:#F1F1F3;
+    border:2px solid var(--ink);
+    border-radius:16px;
+    position:relative;
+    overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .clip-slot video{width:100%;height:100%;object-fit:cover;display:none;}
+  .clip-slot .upload-label{color:#8A8A8F;font-size:12.5px;text-align:center;padding:18px;cursor:pointer;}
+  .clip-slot .upload-label .btn{margin-top:12px;padding:9px 16px;font-size:11px;}
+  .clip-slot input[type=file]{display:none;}
+  .clip-slot .badge{
+    position:absolute;top:10px;left:10px;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;font-size:10px;
+    background:var(--yellow);
+    border:2px solid var(--ink);
+    border-radius:100px;
+    padding:4px 10px;
+    z-index:2;
+  }
+  .breakdown h3{font-family:'Anton',sans-serif;font-size:24px;text-transform:uppercase;}
+  .breakdown .views{font-family:'JetBrains Mono',monospace;color:var(--pink);font-weight:700;font-size:13px;margin-top:8px;}
+  .anno-list{margin-top:18px;}
+  .anno{display:flex;gap:14px;padding:11px 0;border-top:2px dashed #DDD;}
+  .anno:first-child{border-top:none;}
+  .anno .tc{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;color:var(--violet);min-width:60px;padding-top:2px;}
+  .anno .note{font-size:14px;color:#4A4A4F;line-height:1.5;outline:none;}
+  .anno .note[contenteditable]:focus{color:var(--ink);}
+  .add-anno{
+    margin-top:14px;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;font-size:11px;letter-spacing:0.5px;text-transform:uppercase;
+    background:none;border:2px dashed #CCC;border-radius:100px;
+    padding:8px 16px;cursor:pointer;color:#8A8A8F;
+  }
+  .add-anno:hover{color:var(--violet);border-color:var(--violet);}
+
+  @media (max-width:760px){
+    .work-item{grid-template-columns:1fr;padding:22px;}
+    .clip-slot{max-width:220px;margin:0 auto;}
+  }
+
+  /* ---------- approach ---------- */
+  #approach{background:var(--ink);color:#fff;}
+  #approach .eyebrow{background:var(--cyan);color:var(--ink);}
+  #approach h2{color:#fff;}
+  .approach-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:18px;margin-top:44px;
+  }
+  .approach-cell{
+    background:#1A1A20;
+    border:2px solid #333;
+    border-radius:16px;
+    padding:26px 22px;
+    transition:transform .2s ease, border-color .2s ease;
+  }
+  .approach-cell:hover{transform:translateY(-6px);border-color:var(--yellow);}
+  .approach-cell .tc{font-family:'Anton',sans-serif;font-size:26px;color:var(--yellow);}
+  .approach-cell h4{font-family:'Space Grotesk',sans-serif;font-size:18px;margin-top:10px;}
+  .approach-cell p{font-size:13px;color:#B8B8C0;line-height:1.6;margin-top:8px;}
+  @media (max-width:860px){ .approach-grid{grid-template-columns:repeat(2,1fr);} }
+
+  /* ---------- final CTA ---------- */
+  #contact{
+    background:var(--yellow);
+    text-align:center;
+  }
+  #contact h2{font-size:clamp(36px,7vw,80px);}
+  #contact .btn-row{justify-content:center;}
+  .contact-links{
+    margin-top:36px;
+    display:flex;gap:26px;justify-content:center;flex-wrap:wrap;
+  }
+  .contact-links a{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;font-size:14px;
+    border-bottom:2.5px solid var(--ink);
+    padding-bottom:3px;
+  }
+  .contact-links a:hover{color:var(--pink);border-color:var(--pink);}
+
+  footer{
+    background:var(--ink);color:#B8B8C0;
+    padding:26px 7vw 90px;
+    display:flex;justify-content:space-between;
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+  }
+  @media (max-width:640px){ footer{padding-bottom:100px;} }
+
+  /* ---------- mobile sticky CTA bar ---------- */
+  #mobilebar{
+    display:none;
+    position:fixed;bottom:0;left:0;right:0;
+    z-index:95;
+    background:var(--paper);
+    border-top:2.5px solid var(--ink);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    gap:12px;
+  }
+  #mobilebar .btn{flex:1;justify-content:center;padding:13px 10px;font-size:14px;box-shadow:3px 3px 0 var(--ink);}
+  @media (max-width:640px){ #mobilebar{display:flex;} }
+</style>
+</head>
+<body>
+
+<div class="marquee">
+  <div class="track">
+    <span>★ EDITED FOR RETENTION</span><span class="accent">★ 10K → 45K FOLLOWERS</span><span>★ 1,000,000+ VIEWS</span><span class="accent">★ HOOKS IN 2 SECONDS</span><span>★ CUT FOR THE SCROLL</span>
+    <span>★ EDITED FOR RETENTION</span><span class="accent">★ 10K → 45K FOLLOWERS</span><span>★ 1,000,000+ VIEWS</span><span class="accent">★ HOOKS IN 2 SECONDS</span><span>★ CUT FOR THE SCROLL</span>
+  </div>
+</div>
+
+<div id="topbar">
+  <div class="brand">FATEH ALE</div>
+  <div class="btn-row">
+    <a href="#work" class="btn cyan">View Portfolio</a>
+    <a href="https://wa.me/351928381281" target="_blank" rel="noopener" class="btn pink">Contact Me</a>
+  </div>
+</div>
+
+<section id="hero">
+  <div class="hero-wrap">
+    <div class="sticker hs1">✂️ CUT ON BEAT</div>
+    <div class="sticker s2 hs2">👀 1M+ VIEWS</div>
+    <div class="hero-name">
+      <span class="l1">FATEH</span>
+      <span class="l2">ALE</span>
+    </div>
+    <p class="hero-sub">Video editor. I don't cut clips together — <b>I cut for retention.</b></p>
+    <div class="caption-line" id="captionLine"></div>
+
+    <div class="hero-stats">
+      <div class="stat-card"><div class="num">100+</div><div class="lbl">Reels edited</div></div>
+      <div class="stat-card"><div class="num mono" id="counterA">0</div><div class="lbl">Start</div></div>
+      <div class="stat-card"><div class="num mono" id="counterB">0</div><div class="lbl">Now</div></div>
+      <div class="stat-card"><div class="num">1M+</div><div class="lbl">Peak views</div></div>
+    </div>
+
+    <div class="btn-row">
+      <a href="#work" class="btn pink">🎬 View Portfolio</a>
+      <a href="https://wa.me/351928381281" target="_blank" rel="noopener" class="btn">💬 Contact Me</a>
+    </div>
+  </div>
+</section>
+
+<section id="story">
+  <div class="wipe"></div>
+  <span class="eyebrow">THE STORY</span>
+  <h2>GROWTH IN A LANGUAGE<br>I DON'T <span class="hl" style="color:var(--yellow)">SPEAK.</span></h2>
+
+  <div class="story-grid">
+    <div class="story-copy">
+      <p>I've edited <strong>100+ Reels</strong> for <span class="handle">@imbt_yasharth</span> — growing his account from 10K to 45K followers, with videos hitting <strong>millions of views</strong>.</p>
+      <p>The twist: I don't speak the language his content is in. I adapted anyway — cutting purely on pacing, rhythm, and visual timing. He's said it himself: <strong>I've been one of the biggest parts of his growth.</strong></p>
+      <div class="btn-row">
+        <a href="https://www.instagram.com/imbt_yasharth/reels/" target="_blank" rel="noopener" class="btn">📸 See His Instagram</a>
+        <a href="https://wa.me/351928381281" target="_blank" rel="noopener" class="btn cyan">💬 Contact Me</a>
+      </div>
+    </div>
+    <div class="tcards">
+      <div class="tcard"><div class="tag mono">START</div><h3>10K followers</h3><p>Joined as editor, built the hook style the channel grew on.</p></div>
+      <div class="tcard"><div class="tag mono">MOMENTUM</div><h3>The burst</h3><p>Faster hooks, tighter cuts.</p><span class="count">Videos crossed 1M+ views</span></div>
+      <div class="tcard"><div class="tag mono">NOW</div><h3>45K followers</h3><p>Steady growth, 100+ Reels edited.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="work">
+  <div class="wipe"></div>
+  <span class="eyebrow">SELECTED EDITS</span>
+  <h2>THREE CLIPS,<br><span class="hl">BROKEN DOWN</span> FRAME BY FRAME.</h2>
+
+  <div class="work-item">
+    <div class="clip-slot" data-slot="3">
+      <div class="badge mono">CLIP 01</div>
+ <video controls preload="metadata" src="edit-01.mp4" style="width: 100%; height: 450px; display: block; object-fit: cover;"></video>
+    </div>
+    <div class="breakdown">
+  
+      <h3>The Retention Hook</h3>
+      <div class="views mono">Turning Complex Stories Into Viral Content</div>
+      <div class="anno-list">
+        <div class="anno"><div class="tc mono">STORY</div><div class="note">I turned a deep, narrative script into a fast-paced, highly engaging visual story.</div></div>
+        <div class="anno"><div class="tc mono">METHOD</div><div class="note">Custom pacing, seamless visual metaphors, and sharp text animations.</div></div>
+        <div class="anno"><div class="tc mono">GOAL</div><div class="note">Engineered to maximize retention and turn passive scrollers into long-term followers.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="work-item">
+    <div class="clip-slot" data-slot="2">
+      <div class="badge mono">CLIP 02</div>
+ <video controls preload="metadata" src="edit-02.mp4" style="width: 100%; height: 450px; display: block; object-fit: cover;"></video>
+    </div>
+ 
+    <div class="breakdown">
+      <h3>The Visual Narrative</h3>
+      <div class="views mono">Immersive Storytelling That Drives Deep Engagement</div>
+      <div class="anno-list">
+        <div class="anno"><div class="tc mono">IDEA</div><div class="note">Good editing doesn't just display information — it builds an emotional atmosphere.</div></div>
+        <div class="anno"><div class="tc mono">METHOD</div><div class="note">Dynamic sound design, rich color grading, and carefully timed visual transitions.</div></div>
+        <div class="anno"><div class="tc mono">GOAL</div><div class="note">Hooked the audience from the first second and held attention to the final frame.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="work-item">
+    <div class="clip-slot" data-slot="3">
+      <div class="badge mono">CLIP 03</div>
+ <video controls preload="metadata" src="edit-03.mp4" style="width: 100%; height: 450px; display: block; object-fit: cover;"></video>
+    </div>
+    <div class="breakdown">
+      <h3>The Educational Flow</h3>
+      <div class="views mono">Sleek, Professional Branding for Digital Educators</div>
+      <div class="anno-list">
+        <div class="anno"><div class="tc mono">GOAL</div><div class="note">Designed for educational content — simplified complex ideas into a crisp, premium viewer experience.</div></div>
+        <div class="anno"><div class="tc mono">METHOD</div><div class="note">Minimalist graphics, clean typography, and a rhythmic editing flow.</div></div>
+        <div class="anno"><div class="tc mono">RESULT</div><div class="note">The creator's message stays highly readable, professional, and easy to digest.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row" style="justify-content:center;margin-top:44px;"><a href="https://wa.me/351928381281" target="_blank" rel="noopener" class="btn pink">💬 Contact Me</a></div>
+</section>
+
+<section id="approach">
+  <div class="wipe"></div>
+  <span class="eyebrow">HOW I EDIT</span>
+  <h2>FOUR THINGS EVERY<br>EDIT RUNS THROUGH.</h2>
+  <div class="approach-grid">
+    <div class="approach-cell"><div class="tc">01</div><h4>The Hook</h4><p>The first 2 seconds decide if someone stays. Every clip opens on the cut that earns attention.</p></div>
+    <div class="approach-cell"><div class="tc">02</div><h4>Pacing</h4><p>No dead air, no wasted frames. Rhythm matched to the content's own energy.</p></div>
+    <div class="approach-cell"><div class="tc">03</div><h4>Sound Design</h4><p>The difference between a video that feels made and one that feels professional.</p></div>
+    <div class="approach-cell"><div class="tc">04</div><h4>Captions &amp; Motion</h4><p>Built for silent scroll viewing from the start, not bolted on after.</p></div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wipe"></div>
+  <span class="eyebrow">GET IN TOUCH</span>
+  <h2>LET'S TALK ABOUT<br>YOUR NEXT EDIT.</h2>
+  <div class="btn-row">
+    <a href="#work" class="btn cyan">🎬 View Portfolio</a>
+    <a href="https://wa.me/351928381281" target="_blank" rel="noopener" class="btn pink">💬 Contact Me</a>
+  </div>
+  <div class="contact-links">
+    <a href="https://wa.me/351928381281" target="_blank" rel="noopener">WhatsApp: +351 928 381 281</a>
+    <a href="#">Upwork profile →</a>
+    <a href="#">Instagram →</a>
+  </div>
+</section>
+
+<footer>
+  <div>FATEH ALE — VIDEO EDITOR</div>
+  <div id="year"></div>
+</footer>
+
+<div id="mobilebar">
+  <a href="#work" class="btn cyan">🎬 Portfolio</a>
+  <a href="https://wa.me/351928381281" target="_blank" rel="noopener" class="btn pink">💬 Contact</a>
+</div>
+
+<script>
+  // Caption pop-in line
+  const words = ["Fast", "hooks.", "Tight", "cuts.", "Sound", "that", "hits.", "Every", "time."];
+  const cap = document.getElementById('captionLine');
+  words.forEach((w,i)=>{
+    const s = document.createElement('span');
+    s.className='w';
+    s.textContent = w + ' ';
+    s.style.animationDelay = (0.15*i)+'s';
+    cap.appendChild(s);
+  });
+
+  // Animated counters
+  function animateCount(el, from, to, dur){
+    const start = performance.now();
+    function tick(now){
+      const p = Math.min(1, (now-start)/dur);
+      const eased = 1 - Math.pow(1-p, 3);
+      el.textContent = Math.round(from + (to-from)*eased).toLocaleString();
+      if(p<1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('load', ()=>{
+    animateCount(document.getElementById('counterA'), 0, 10000, 1300);
+    animateCount(document.getElementById('counterB'), 0, 45000, 1700);
+  });
+
+  // Section wipe reveal + timeline cards stagger
+  const sections = document.querySelectorAll('section');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.classList.add('in-view');
+        const cards = e.target.querySelectorAll('.tcard');
+        cards.forEach((c,i)=> setTimeout(()=>c.classList.add('shown'), 200+i*160));
+      }
+    });
+  }, {threshold:0.18});
+  sections.forEach(s=>io.observe(s));
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
